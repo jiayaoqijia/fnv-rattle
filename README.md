@@ -72,8 +72,10 @@ FNV is no protection against attackers: keys with the same hash are easy to find
 from strangers.
 
 **Related work.** [apenugon/rattle-seeds](https://github.com/apenugon/rattle-seeds/tree/4e7ee0d92c29f66f9c19b4340a8e11a98b28b30d/xxhash)
-also has a proved FNV-1a in Rattle, with 32 and 64 bits, as functions on slices. This one has the interface of the Rust
-crate: a `Hasher`, and maps and sets with it.
+also has a proved FNV-1a in Rattle, with 32 and 64 bits, as functions on slices.
+[vibed-and-tested/rust-on-rattle](https://github.com/vibed-and-tested/rust-on-rattle/tree/8ad378bc96b941671083a5199745f0a90546e1f8)
+builds the Rust crate itself, unchanged, with proofs that it is memory safe. This one has the interface of the Rust
+crate, and proofs that its hashes are right.
 
 ## Features
 

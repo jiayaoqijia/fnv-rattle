@@ -1,0 +1,12 @@
+{
+  "name": "fnv-rattle",
+  "version": "0.1.0",
+  "description": "Use fnv-rattle, the hash function FNV-1a (64 bits) with proofs, for Rattle: a Hasher, and maps and sets with it.",
+  "author": {
+    "name": "jiayaoqijia",
+    "url": "https://github.com/jiayaoqijia"
+  },
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/jiayaoqijia/fnv-rattle",
+  "repository": "https://github.com/jiayaoqijia/fnv-rattle"
+}

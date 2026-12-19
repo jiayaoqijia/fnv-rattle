@@ -1,0 +1,18 @@
+-- Copyright 2026 The fnv-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- What the loop keeps.
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.fnv.crate.given {𝓁} as asked_for
+from Rattle.fnv.specs use fnv1a
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub impl-Hasher-for-FnvHasher-write : asked_for.impl-Hasher-for-FnvHasher-write-given
+impl-Hasher-for-FnvHasher-write = record {
+  loop-rest = λ now. fnv1a now.hash now.rest.now ≡ fnv1a now.args.self.old now.bytes.now;
+  loop-rest-measure = λ now. length now.rest;
+  loop-byte = λ now. fnv1a now.hash now.byte-iterator ≡ fnv1a now.args.self.old now.bytes.now;
+}

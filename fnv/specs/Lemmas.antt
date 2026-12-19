@@ -1,0 +1,41 @@
+-- Copyright 2026 The fnv-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- Laws of the hash, for proofs about programs that use it.
+
+from Prim.Native.Nat use ℕ, ◌<◌, ◌^◌
+from Rattle.core.specs.Traits.Hash use Admits, ByDefault, Hashes, IsFunction, State, its_word
+from Rattle.fnv.specs use fnv1a, hashing, offset_basis, step
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Option use Option
+from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- It makes no difference how the bytes are cut.
+pub fnv1a-append : (hash : ℕ) (xs ys : List ℕ) → fnv1a hash (xs ++ ys) ≡ fnv1a (fnv1a hash xs) ys
+unfolding fnv1a
+fnv1a-append hash [] ys = refl
+fnv1a-append hash (x ∷ xs) ys = fnv1a-append (step hash x) xs ys
+
+-- It has 64 bits.
+pub fnv1a-small : (hash : ℕ) (bytes : List ℕ) → hash < 2 ^ 64 → fnv1a hash bytes < 2 ^ 64
+unfolding fnv1a
+fnv1a-small hash [] small = small
+fnv1a-small hash (x ∷ xs) small = fnv1a-small (step hash x) xs omega
+
+-- ---- For `FnvHashMap` and `FnvHashSet`
+
+mod _ {K : Type 0} {hash : K → State → State} where
+  -- What the hasher gives for a key is known.
+  pub its_hash : {key : K} {number : ℕ}
+      → Hashes (ByDefault (λ it. it ≡ offset_basis) hashing its_word) hash key number
+      → number ≡ (hash key (hashing offset_basis)).word
+  its_hash {key} {number} it =
+      let (digest, _, is_start, start) = it.is_start in
+      let state : it.start ≡ hashing offset_basis = sym start ∙ ap hashing is_start in
+      let same : it.digest (hash key it.start) ≡ its_word (hash key (hashing offset_basis)) =
+        λ i. sym digest i (hash key (state i)) in
+      subst (λ (answer : Option ℕ). Admits answer number) same it.is_number
+
+  -- So it gives a key the same number each time. The contracts of maps ask for this.
+  pub fnv_hasher : IsFunction (Hashes (ByDefault (λ it. it ≡ offset_basis) hashing its_word) hash)
+  fnv_hasher _ _ _ first second = its_hash first ∙ sym (its_hash second)

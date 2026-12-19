@@ -1,0 +1,25 @@
+-- Copyright 2026 The fnv-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- The answers to the goals that the default tactic leaves.
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub mod Examples
+
+from Prim.Native.Nat use ℕ
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.fnv.specs use fnv1a, step
+from std.List use List, [], ◌∷◌
+from std.Path use refl, ◌≡◌
+
+pub no_more : (hash : ℕ) → fnv1a hash [] ≡ hash
+unfolding fnv1a
+no_more hash = refl
+
+pub one_more : (hash byte : ℕ) (rest : List ℕ)
+    → fnv1a hash (byte ∷ rest) ≡ fnv1a (step hash byte) rest
+unfolding fnv1a
+one_more hash byte rest = refl
+
+pub ruleset default_tactic = (auto, no_more, one_more)

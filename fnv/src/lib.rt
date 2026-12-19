@@ -1,0 +1,84 @@
+// Copyright 2026 The fnv-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The hash function FNV-1a with 64 bits, with the interface of the Rust crate `fnv`.
+//!
+//! It's small and quick for short keys. It is no protection against someone who picks keys that collide, so don't use
+//! it for keys that come from strangers.
+
+#![targets("x86_64-linux")]
+#![total]
+
+use std::collections::{HashMap, HashSet};
+use std::hash::{BuildHasherDefault, Hash, Hasher};
+use std::marker::Model;
+
+/// The hash after one more byte.
+#[inline(always)]
+fn step(hash: u64, byte: u8) -> u64
+    ensures { result ≡ specs.step hash byte }
+{
+    (hash ^ byte as u64).wrapping_mul(0x100_0000_01b3)
+}
+
+/// The hash of the bytes so far. A contract sees that number.
+#[derive(Drop)]
+pub struct FnvHasher(u64);
+
+impl Model for FnvHasher {
+    ghost Value = { ℕ };
+    ghost FnvHasher = { λ hash. hash };
+}
+
+impl Default for FnvHasher {
+    ghost is_default = { λ it. it ≡ specs.offset_basis };
+
+    #[inline]
+    fn default() -> FnvHasher {
+        FnvHasher(0xcbf2_9ce4_8422_2325)
+    }
+}
+
+impl FnvHasher {
+    /// A hasher that goes on from this hash.
+    #[inline]
+    pub fn with_key(key: u64) -> FnvHasher
+        ensures { result ≡ key }
+    {
+        FnvHasher(key)
+    }
+}
+
+impl Hasher for FnvHasher {
+    ghost state = { specs.hashing };
+    ghost digest = { specs.its_word };
+
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    #[inline]
+    fn write(&mut self, bytes: &[u8]) {
+        let mut hash = self.0;
+        let mut rest = bytes;
+        while let [b0, b1, b2, b3, b4, b5, b6, b7, others @ ..] = rest {
+            hash = step(step(step(step(hash, *b0), *b1), *b2), *b3);
+            hash = step(step(step(step(hash, *b4), *b5), *b6), *b7);
+            rest = others;
+        }
+        for &byte in rest {
+            hash = step(hash, byte);
+        }
+        self.0 = hash;
+    }
+}
+
+/// Makes a `FnvHasher` for each key.
+pub type FnvBuildHasher = BuildHasherDefault<FnvHasher>;
+
+/// The standard library's map, with this hash.
+pub type FnvHashMap<K: Hash, V> = HashMap<K, V, FnvBuildHasher>;
+
+/// The standard library's set, with this hash.
+pub type FnvHashSet<T: Hash> = HashSet<T, FnvBuildHasher>;

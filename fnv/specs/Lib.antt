@@ -1,0 +1,32 @@
+-- Copyright 2026 The fnv-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- FNV-1a with 64 bits, as its authors define it: http://www.isthe.com/chongo/tech/comp/fnv/index.html
+
+pub mod Lemmas
+
+from Prim.Native.Nat use bit_xor, ℕ, ◌%◌, ◌*◌, ◌^◌
+from Rattle.core.specs.Traits.Hash use State
+pub from Rattle.core.specs.Traits.Hash use its_word
+from std.List use List, [], ◌∷◌
+
+-- 2 ^ 40 + 2 ^ 8 + 0xb3
+abbrev pub prime : ℕ
+prime = 0x100000001b3
+
+-- The hash of no bytes
+abbrev pub offset_basis : ℕ
+offset_basis = 0xcbf29ce484222325
+
+-- One byte: first xor, then multiply.
+abbrev pub step : (hash byte : ℕ) → ℕ
+step hash byte = bit_xor hash byte * prime % 2 ^ 64
+
+-- The hash after these bytes, from the hash before them
+unfoldable pub fnv1a : (hash : ℕ) → List ℕ → ℕ
+fnv1a hash [] = hash
+fnv1a hash (byte ∷ rest) = fnv1a (step hash byte) rest
+
+-- The same for the standard library, whose hashers have a number and what a write makes of it.
+abbrev pub hashing : (hash : ℕ) → State
+hashing hash = record { word = hash; step = λ bytes hash. fnv1a hash bytes }

@@ -1,0 +1,10 @@
+-- Copyright 2026 The fnv-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.fnv.specs.Lemmas use fnv1a-append, fnv_hasher
+from Rattle.std.specs.Lemmas.Lookups use with_maps
+
+pub ruleset default_tactic = (with_maps, fnv_hasher, fnv1a-append)

@@ -1,0 +1,39 @@
+-- Copyright 2026 The fnv-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- Known hashes, to check the spec itself. The proof checker computes them.
+
+from Prim.Native.Nat use bit_xor, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌^◌
+from Rattle.fnv.specs use fnv1a, offset_basis, prime
+from std.List use List, [], ◌∷◌
+from std.Path use refl, ◌≡◌
+
+pub the_prime : prime ≡ 2 ^ 40 + 2 ^ 8 + 0xb3
+the_prime = refl
+
+-- Its authors found the offset basis with their first function, FNV-0, which starts at 0 and multiplies first.
+unfoldable pub fnv0 : (hash : ℕ) → List ℕ → ℕ
+fnv0 hash [] = hash
+fnv0 hash (byte ∷ rest) = fnv0 (bit_xor (hash * prime % 2 ^ 64) byte) rest
+
+-- They gave it the signature of one of them: "chongo <Landon Curt Noll> /\../\"
+pub the_offset_basis :
+    fnv0 0
+      [ 0x63, 0x68, 0x6f, 0x6e, 0x67, 0x6f, 0x20, 0x3c, 0x4c, 0x61, 0x6e, 0x64, 0x6f, 0x6e, 0x20, 0x43,
+        0x75, 0x72, 0x74, 0x20, 0x4e, 0x6f, 0x6c, 0x6c, 0x3e, 0x20, 0x2f, 0x5c, 0x2e, 0x2e, 0x2f, 0x5c ]
+    ≡ offset_basis
+unfolding fnv0
+the_offset_basis = refl
+
+-- From the authors' list of test vectors: "", "a" and "foobar"
+pub nothing : fnv1a offset_basis [] ≡ 0xcbf29ce484222325
+unfolding fnv1a
+nothing = refl
+
+pub letter : fnv1a offset_basis [ 0x61 ] ≡ 0xaf63dc4c8601ec8c
+unfolding fnv1a
+letter = refl
+
+pub word : fnv1a offset_basis [ 0x66, 0x6f, 0x6f, 0x62, 0x61, 0x72 ] ≡ 0x85944171f73967e8
+unfolding fnv1a
+word = refl

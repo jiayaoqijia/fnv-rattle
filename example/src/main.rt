@@ -1,0 +1,42 @@
+// Copyright 2026 The fnv-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Hashes text, counts in a map, and proves something about both.
+
+#![targets("x86_64-linux")]
+
+use fnv::{FnvHashMap, FnvHasher};
+use std::hash::Hasher;
+
+ghost { from Rattle.fnv.specs use fnv1a, offset_basis };
+ghost { from Rattle.std.specs.Collections.Hashed use lookup };
+
+/// The hash of a text in two parts. The contract says that the cut makes no difference.
+#[total]
+pub fn of_parts(head: &[u8], body: &[u8]) -> u64
+    ensures { result ≡ fnv1a offset_basis (head.now ++ body.now) }
+{
+    let mut hasher = FnvHasher::default();
+    hasher.write(head);
+    hasher.write(body);
+    hasher.finish()
+}
+
+/// Puts a number into the map, and gives what the map then has for the key.
+#[total]
+pub fn stored(stock: &mut FnvHashMap<u32, u32>, item: u32, count: u32) -> Option<u32>
+    ensures { result ≡ Some count }
+{
+    stock.insert(item, count);
+    stock.get(&item).copied()
+}
+
+#[unconfined]
+fn main() {
+    assert!(of_parts(b"foo", b"bar") == 0x8594_4171_f739_67e8);
+    println!("the hash of \"foobar\" is {:016x}", of_parts(b"foo", b"bar"));
+
+    let mut stock: FnvHashMap<u32, u32> = FnvHashMap::default();
+    assert!(stored(&mut stock, 7, 100) == Some(100));
+    println!("item 7: {}", stock[&7]);
+}
